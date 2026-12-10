@@ -18,7 +18,7 @@ end
 ---@param name session.Name
 ---@param force boolean
 ---@return string?, string?
-function M.save_to(root, name, force)
+function M.save_to(root, name, force, activate)
 	local config = Config.get()
 	name = Storage.name(name)
 	root = vim.fs.normalize(root)
@@ -44,11 +44,13 @@ function M.save_to(root, name, force)
 		pcall(uv.fs_unlink, temp)
 		return nil, rename_err
 	end
-	active = {
-		path = target,
-		root = root,
-		name = name,
-	}
+	if activate ~= false then
+		active = {
+			path = target,
+			root = root,
+			name = name,
+		}
+	end
 
 	return target
 end
@@ -90,7 +92,7 @@ function M.load_record(record, skip_switch_save)
 
 	local config = Config.get()
 	if active and config.autosave_on_switch and not skip_switch_save then
-		local saved, err = M.save_to(active.root, active.name, true)
+		local saved, err = M.save_to(active.root, active.name, true, false)
 		if not saved then
 			return nil, err
 		end

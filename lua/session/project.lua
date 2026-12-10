@@ -18,7 +18,7 @@ function M.root(buf)
 	for _, client in ipairs(vim.lsp.get_clients({ bufnr = buf })) do
 		local root = client.config.root_dir
 		if not root and client.workspace_folders and client.workspace_folders[1] then
-			root = vim.uri_to_fname(client.workspace_folders[1].uri)
+			root = vim.uri.to_fname(client.workspace_folders[1].uri)
 		end
 		if root and vim.fs.relpath(root, start) ~= nil then
 			roots[#roots + 1] = normalize(root)

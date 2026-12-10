@@ -16,7 +16,7 @@ local options = vim.deepcopy(defaults)
 ---@return session.Config
 function M.setup(opts)
 	options = vim.tbl_deep_extend("force", vim.deepcopy(defaults), opts or {})
-	options.dir = vim.fs.normalize(vim.fn.expand(options.dir))
+	options.dir = vim.fs.abspath(vim.fn.expand(options.dir))
 	vim.fn.mkdir(options.dir, "p")
 	return options
 end

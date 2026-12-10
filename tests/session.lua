@@ -57,6 +57,20 @@ assert(default_path ~= path)
 assert(session.list()[1].name == "default")
 assert(session.load("review"))
 assert(session.active().name == "review")
+
+local manager = require("session.manager")
+local active_before_failed_load = session.active()
+local missing_session = tmp .. "/missing-session.vim"
+session.setup({ dir = tmp .. "/sessions", autosave = false, autosave_on_switch = true })
+local failed_load, failed_load_err = manager.load_record({
+	path = missing_session,
+	root = tmp .. "/project",
+	name = "missing",
+})
+assert(not failed_load and failed_load_err, "missing session should fail to load")
+assert(Storage.read(path), "switch autosave should write the active session before loading")
+assert(session.active() == active_before_failed_load, "failed load must preserve active identity")
+session.setup({ dir = tmp .. "/sessions", autosave = false })
 local original_notify = vim.notify
 local info_message
 rawset(vim, "notify", function(message)

@@ -7,10 +7,10 @@ local error = health.error or health.report_error
 
 function M.check()
 	start("session.nvim")
-	if vim.fn.has("nvim-0.12") == 1 then
-		ok("Neovim 0.12+ is available")
+	if vim.fn.has("nvim-0.13") == 1 then
+		ok("Neovim 0.13+ is available")
 	else
-		error("Neovim 0.12+ is required")
+		error("Neovim 0.13+ is required")
 	end
 
 	if vim.fn.exists(":mksession") == 2 then
