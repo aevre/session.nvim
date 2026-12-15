@@ -1,5 +1,5 @@
 local M = {}
-local uv = vim.uv or vim.loop
+local uv = vim.uv
 local metadata_prefix = '" session.nvim: '
 
 local function normalize(path)
@@ -60,20 +60,20 @@ end
 ---@param dir string
 ---@return session.Record[]
 function M.list(dir)
-	local result = {}
-	for name, kind in vim.fs.dir(dir) do
+	local result, mtimes = {}, {}
+	for name, kind in vim.fs.dir(dir, { plain = true }) do
 		if kind == "file" and name:match("%.vim$") then
 			local path = dir .. "/" .. name
 			local record = M.read(path)
 			if record then
+				local stat = uv.fs_stat(path)
+				mtimes[path] = stat and stat.mtime.sec or 0
 				result[#result + 1] = record
 			end
 		end
 	end
 	table.sort(result, function(a, b)
-		local a_stat, b_stat = uv.fs_stat(a.path), uv.fs_stat(b.path)
-		local a_time = a_stat and a_stat.mtime.sec or 0
-		local b_time = b_stat and b_stat.mtime.sec or 0
+		local a_time, b_time = mtimes[a.path], mtimes[b.path]
 		return a_time == b_time and a.path < b.path or a_time > b_time
 	end)
 	return result

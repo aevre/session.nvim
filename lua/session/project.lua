@@ -1,5 +1,8 @@
 local M = {}
-local startup_cwd = assert((vim.uv or vim.loop).cwd())
+local startup_cwd = assert(vim.uv.cwd())
+-- Neovim 0.12 exposes URI conversion only as a top-level function.
+---@diagnostic disable-next-line: deprecated
+local uri_to_fname = vim.uri and vim.uri.to_fname or vim.uri_to_fname
 
 local function normalize(path)
 	local normalized = vim.fs.normalize(path)
@@ -13,25 +16,22 @@ function M.root(buf)
 	buf = buf or vim.api.nvim_get_current_buf()
 	local filename = vim.api.nvim_buf_get_name(buf)
 	local start = filename ~= "" and vim.fs.dirname(filename) or startup_cwd
-	local roots = {}
+	local best_root
 
 	for _, client in ipairs(vim.lsp.get_clients({ bufnr = buf })) do
 		local root = client.config.root_dir
 		if not root and client.workspace_folders and client.workspace_folders[1] then
-			root = vim.uri.to_fname(client.workspace_folders[1].uri)
+			root = uri_to_fname(client.workspace_folders[1].uri)
 		end
 		if root and vim.fs.relpath(root, start) ~= nil then
-			roots[#roots + 1] = normalize(root)
+			root = normalize(root)
+			if not best_root or #root > #best_root then
+				best_root = root
+			end
 		end
 	end
 
-	table.sort(roots, function(a, b)
-		return #a > #b
-	end)
-	if roots[1] then
-		return roots[1]
-	end
-	return normalize(vim.fs.root(start, ".git") or startup_cwd)
+	return best_root or normalize(vim.fs.root(start, ".git") or startup_cwd)
 end
 
 ---Return the cwd captured when this module was first loaded.

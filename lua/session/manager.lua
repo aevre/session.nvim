@@ -3,7 +3,7 @@ local Project = require("session.project")
 local Storage = require("session.storage")
 
 local M = {}
-local uv = vim.uv or vim.loop
+local uv = vim.uv
 ---@type session.Record?
 local active
 

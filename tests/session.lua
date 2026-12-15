@@ -30,6 +30,18 @@ assert(vim.fn.exists(":SessionDeleteSelect") == 2)
 assert(vim.fn.exists(":SessionRenameSelect") == 2)
 assert(vim.fn.exists(":SessionInfo") == 2)
 
+local Project = require("session.project")
+local get_clients = vim.lsp.get_clients
+rawset(vim.lsp, "get_clients", function()
+	return {
+		{ config = { root_dir = tmp } },
+		{ config = { root_dir = tmp .. "/other" } },
+		{ config = {}, workspace_folders = { { uri = "file://" .. tmp .. "/project" } } },
+	}
+end)
+assert(Project.root() == tmp .. "/project", "use the deepest containing LSP workspace")
+rawset(vim.lsp, "get_clients", get_clients)
+
 local Storage = require("session.storage")
 local root_path = Storage.path(tmp .. "/sessions", "/", "root")
 assert(
@@ -52,9 +64,28 @@ assert(vim.fn.getcwd() == tmp .. "/other", "saving must preserve the current wor
 
 vim.api.nvim_buf_set_lines(0, 0, -1, false, { "changed" })
 vim.bo.modified = false
+local older_path = assert(session.save("older"))
 local default_path = assert(session.save(nil))
 assert(default_path ~= path)
-assert(session.list()[1].name == "default")
+assert(vim.uv.fs_utime(default_path, 200, 200))
+assert(vim.uv.fs_utime(path, 100, 100))
+assert(vim.uv.fs_utime(older_path, 50, 50))
+local stat = vim.uv.fs_stat
+local stat_calls = {}
+rawset(vim.uv, "fs_stat", function(filename, ...)
+	stat_calls[filename] = (stat_calls[filename] or 0) + 1
+	return stat(filename, ...)
+end)
+local records = session.list()
+rawset(vim.uv, "fs_stat", stat)
+assert(records[1].name == "default" and records[2].name == "review", "list newest first")
+assert(#records == 3 and records[3].path == older_path)
+for _, record in ipairs(records) do
+	assert(stat_calls[record.path] == 1, "stat each session once")
+end
+assert(vim.uv.fs_unlink(older_path))
+assert(vim.uv.fs_utime(path, 200, 200))
+assert(session.list()[1].name == "default", "equal mtimes sort by path")
 assert(session.load("review"))
 assert(session.active().name == "review")
 

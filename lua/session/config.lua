@@ -17,7 +17,11 @@ local options = vim.deepcopy(defaults)
 function M.setup(opts)
 	options = vim.tbl_deep_extend("force", vim.deepcopy(defaults), opts or {})
 	options.dir = vim.fs.abspath(vim.fn.expand(options.dir))
-	vim.fn.mkdir(options.dir, "p")
+	if vim.fs.mkdir then
+		vim.fs.mkdir(options.dir, { parents = true })
+	else
+		vim.fn.mkdir(options.dir, "p")
+	end
 	return options
 end
 

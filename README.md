@@ -15,7 +15,7 @@ A small Neovim project-session manager built on native `:mksession` and `:source
 
 ## Requirements
 
-- Neovim 0.13 or newer.
+- Neovim 0.12 or newer.
 - No third-party runtime dependencies.
 
 ## Installation
