@@ -3,6 +3,7 @@
 ---@field autosave? boolean Save the active session before Neovim exits.
 ---@field autosave_on_switch? boolean Save the current session before loading another.
 ---@field auto_restore? boolean Restore the best matching session on startup.
+---@field exclude_filetypes? string[] Filetypes to exclude when saving sessions.
 
 ---@class session.Record
 ---@field path string Absolute path to the session file.

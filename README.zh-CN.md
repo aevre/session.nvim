@@ -39,6 +39,7 @@ require("session").setup({
   autosave = true,
   autosave_on_switch = false,
   auto_restore = false,
+  exclude_filetypes = { "oil" },
 })
 ```
 
@@ -46,6 +47,7 @@ require("session").setup({
 - `autosave`：Neovim 退出前保存当前活动会话；没有活动会话时保存当前项目的默认会话。
 - `autosave_on_switch`：加载另一个会话前保存当前活动会话。
 - `auto_restore`：启动时恢复与启动文件或启动目录最匹配的会话；带文件参数启动时跳过。
+- `exclude_filetypes`：保存时排除的 filetype，默认为 `{ "oil" }`。
 
 项目根目录按以下顺序识别：包含当前文件的最深 LSP workspace、Git 根目录、Neovim 启动目录。保存或加载后，活动会话的身份保持不变，不受后续 `:cd` 影响。
 
@@ -84,7 +86,7 @@ require("session").setup({
 
 ## 原生 Session 行为
 
-插件不实现独立的 buffer、窗口或编辑器状态序列化。保存结果由当前 `vim.o.sessionoptions` 决定。需要排除特殊 buffer 或目录参数时，应在对应插件或用户配置中处理，而不是让 session 管理器解析和重写生成的 Vimscript。
+插件不实现独立的 buffer、窗口或编辑器状态序列化。保存结果由当前 `vim.o.sessionoptions` 决定。`exclude_filetypes` 中的 buffer 会在 session 保存期间从捕获范围临时移除，随后恢复到原窗口；默认排除 Oil buffer。
 
 ## 开发
 

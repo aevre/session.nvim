@@ -28,8 +28,41 @@ function M.save_to(root, name, force, activate)
 	end
 
 	local temp = target .. ".tmp-" .. vim.fn.getpid()
+	local excluded, replaced, scratch = {}, {}, {}
 	pcall(uv.fs_unlink, temp)
-	local ok, err = pcall(vim.api.nvim_cmd, { cmd = "mksession", bang = true, args = { temp } }, {})
+	local ok, err = pcall(function()
+		for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+			if vim.tbl_contains(config.exclude_filetypes, vim.bo[buf].filetype) then
+				excluded[buf] = vim.bo[buf].buflisted
+				vim.bo[buf].buflisted = false
+			end
+		end
+		for _, win in ipairs(vim.api.nvim_list_wins()) do
+			local buf = vim.api.nvim_win_get_buf(win)
+			if excluded[buf] ~= nil then
+				local temporary = vim.api.nvim_create_buf(false, true)
+				scratch[#scratch + 1] = temporary
+				replaced[#replaced + 1] = { win = win, buf = buf }
+				vim.api.nvim_win_set_buf(win, temporary)
+			end
+		end
+		vim.api.nvim_cmd({ cmd = "mksession", bang = true, args = { temp } }, {})
+	end)
+	for _, item in ipairs(replaced) do
+		if vim.api.nvim_win_is_valid(item.win) and vim.api.nvim_buf_is_valid(item.buf) then
+			pcall(vim.api.nvim_win_set_buf, item.win, item.buf)
+		end
+	end
+	for buf, listed in pairs(excluded) do
+		if vim.api.nvim_buf_is_valid(buf) then
+			vim.bo[buf].buflisted = listed
+		end
+	end
+	for _, buf in ipairs(scratch) do
+		if vim.api.nvim_buf_is_valid(buf) then
+			pcall(vim.api.nvim_buf_delete, buf, { force = true })
+		end
+	end
 	if not ok then
 		pcall(uv.fs_unlink, temp)
 		return nil, err

@@ -39,6 +39,7 @@ require("session").setup({
   autosave = true,
   autosave_on_switch = false,
   auto_restore = false,
+  exclude_filetypes = { "oil" },
 })
 ```
 
@@ -46,6 +47,7 @@ require("session").setup({
 - `autosave`: save the active session before Neovim exits; without an active session, save the current project's default session.
 - `autosave_on_switch`: save the active session before loading another one.
 - `auto_restore`: restore the best match for the startup file or startup directory; skipped when Neovim starts with file arguments.
+- `exclude_filetypes`: filetypes to leave out of saved sessions; defaults to `{ "oil" }`.
 
 Project roots are identified in this order: the deepest LSP workspace containing the current file, the Git root, then Neovim's startup directory. Once a session is saved or loaded, its active identity stays fixed even if `:cd` changes the working directory.
 
@@ -84,7 +86,7 @@ The `!` on `:SessionSave!` permits replacing an existing named session. The `!` 
 
 ## Native session behavior
 
-The plugin does not implement separate buffer, window, or editor-state serialization. The current `vim.o.sessionoptions` controls what `:mksession` writes. Exclusions for special buffers or directory arguments belong in the responsible plugin or user configuration rather than in a parser that rewrites generated session Vimscript.
+The plugin does not implement separate buffer, window, or editor-state serialization. The current `vim.o.sessionoptions` controls what `:mksession` writes. Buffers with a filetype in `exclude_filetypes` are temporarily removed from session capture, then restored in their original windows. The default excludes Oil buffers.
 
 ## Development
 

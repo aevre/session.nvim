@@ -6,6 +6,7 @@ local defaults = {
 	autosave = true,
 	autosave_on_switch = false,
 	auto_restore = false,
+	exclude_filetypes = { "oil" },
 }
 
 ---@type session.Config

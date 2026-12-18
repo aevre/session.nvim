@@ -49,8 +49,22 @@ assert(
 	"session storage should preserve the filesystem root"
 )
 
+local original_buf = vim.api.nvim_get_current_buf()
+local oil_buf = vim.api.nvim_create_buf(false, true)
+vim.api.nvim_buf_set_name(oil_buf, "oil:///tmp/session-test")
+vim.bo[oil_buf].filetype = "oil"
+vim.bo[oil_buf].buflisted = true
+vim.api.nvim_win_set_buf(0, oil_buf)
 local path, err = session.save("review")
 assert(path, err)
+assert(
+	vim.api.nvim_get_current_buf() == oil_buf,
+	"saving should restore the excluded current buffer"
+)
+assert(vim.bo[oil_buf].buflisted, "saving should restore the excluded buffer's listed state")
+assert(not table.concat(vim.fn.readfile(path), "\n"):find("oil:///tmp/session-test", 1, true))
+vim.api.nvim_win_set_buf(0, original_buf)
+vim.api.nvim_buf_delete(oil_buf, { force = true })
 assert(path:match("%x+%-%-review%.vim$"))
 assert(#session.list() == 1)
 assert(session.list()[1].root == tmp .. "/project")
